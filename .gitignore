@@ -1,0 +1,41 @@
+# Local credentials
+.env
+.env.*
+*.key
+
+# Original downloads and transaction-level data remain local.
+data/raw/assessor/*.csv
+data/raw/acs/*
+data/raw/lodes/*
+data/raw/tiger/*
+data/clean/transactions_*.csv
+data/clean/legacy/clark_county_transactions_cleaned_*.csv
+data/clean/**/*.parquet
+*.gdt
+*.gpkg
+*.zip
+*.shp
+*.shx
+*.dbf
+*.prj
+*.pdf
+
+# Generated intermediate files
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+desktop.ini

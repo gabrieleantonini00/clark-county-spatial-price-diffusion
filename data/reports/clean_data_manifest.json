@@ -1,0 +1,39 @@
+{
+  "source": "data/raw/assessor/Clark_County_no_missing_values.csv",
+  "source_sha256": "7cb0c070fccdcd2174a078e9b122ccc3c2246fa890b36caef77fbe9a2aeb2b03",
+  "output": "data/clean/transactions_2005_2019.csv",
+  "output_sha256": "bb6090ac5390675ece30ffc38a0a314f1bb6dc67213b04412e02af96fe00a863",
+  "rows": 549594,
+  "columns": [
+    "DAY",
+    "MONTH",
+    "YEAR",
+    "year_month",
+    "PRICE",
+    "log_price",
+    "POINT_X",
+    "POINT_Y",
+    "ZIP",
+    "CENSUSTRACT",
+    "RFIRSTFLOORSQFT",
+    "RSECONDFLOORSQFT",
+    "RABOVESECONDSQFT",
+    "effective_age",
+    "effective_age_centered",
+    "effective_age_centered_sq",
+    "post_sale_renovated_flag",
+    "RQUALITYCLASS",
+    "RTYPESTORIES",
+    "story_type_group",
+    "RGRGSQFT",
+    "RBATHROOMSFULL",
+    "RBATHROOMSHALF",
+    "RBEDROOMS"
+  ],
+  "years": [
+    2005,
+    2019
+  ],
+  "tracts": 478,
+  "note": "post_sale_renovated_flag records effective year built > sale year; it does not establish renovation timing."
+}

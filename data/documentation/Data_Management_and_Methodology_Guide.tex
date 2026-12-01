@@ -1,0 +1,196 @@
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[margin=2.0cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{enumitem}
+\usepackage{float}
+
+\definecolor{navy}{RGB}{18,53,91}
+\definecolor{slate}{RGB}{60,72,88}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=navy,
+    urlcolor=navy,
+    citecolor=navy,
+    pdftitle={Spatial Price Diffusion on Networks: Data Management and Cleaning Documentation},
+    pdfauthor={Mehdi Hosseinkouchack, Gabriele Matteo Antonini, Sebastian Kripfganz, Jan Mutl}
+}
+
+\setlist[itemize]{noitemsep, topsep=2pt, leftmargin=1.4em}
+\setlist[enumerate]{noitemsep, topsep=2pt, leftmargin=1.5em}
+
+\begin{document}
+
+\begin{center}
+    {\LARGE\bfseries Spatial Price Diffusion on Networks:\\[0.2em]
+    Conservation, Slow Modes, and Inference with Noisy Local Price Indices}\\[0.9em]
+    {\large Mehdi Hosseinkouchack$^{\ast}$ \quad Gabriele Matteo Antonini$^{\ast}$ \quad Sebastian Kripfganz$^{\dagger}$ \quad Jan Mutl$^{\ast}$}\\[0.6em]
+    {\footnotesize\color{slate}\textit{Technical Documentation: Data Provenance, Verification, and Cleaning Pipeline}}
+\end{center}
+
+\vspace{0.2em}
+\noindent\rule{\textwidth}{0.5pt}
+\begin{footnotesize}
+\noindent$^{\ast}$EBS University, EBS Business School, Rheingaustrasse 1, 65375 Oestrich-Winkel, Germany. E-mail addresses: \href{mailto:mehdi.hosseinkouchack@ebs.edu}{\nolinkurl{mehdi.hosseinkouchack@ebs.edu}} (M. Hosseinkouchack), \href{mailto:gabriele.antonini@ebs.edu}{\nolinkurl{gabriele.antonini@ebs.edu}} (G. M. Antonini), \href{mailto:jan.mutl@ebs.edu}{\nolinkurl{jan.mutl@ebs.edu}} (J. Mutl). Corresponding author: Mehdi Hosseinkouchack, Tel.: +49-6723-9168221.\\[0.2em]
+$^{\dagger}$University of Exeter Business School, Department of Economics, Streatham Court, Rennes Drive, Exeter, EX4 4PU, UK. Tel.: +44-1392-722110; E-mail: \href{mailto:S.Kripfganz@exeter.ac.uk}{\nolinkurl{S.Kripfganz@exeter.ac.uk}}.
+\end{footnotesize}
+\noindent\rule{\textwidth}{0.5pt}
+\vspace{0.3em}
+
+\section{Data Sources and Provenance}
+
+The empirical pipeline integrates three data sources covering Clark County, Nevada (FIPS \texttt{32003}):
+
+\begin{enumerate}
+    \item \textbf{Clark County Assessor Residential Transactions (\texttt{Clark\_County\_no\_missing\_values.csv}):}
+    Constructed by merging three administrative tables from the Clark County Assessor's Office using the parcel identifier (\texttt{STRAP}) as the relational key:
+    \begin{itemize}
+        \item \texttt{AOSales}: Residential sale dates (\texttt{DAY}, \texttt{MONTH}, \texttt{YEAR}) and nominal transaction prices (\texttt{PRICE}). Records are restricted to qualified arm's-length residential sales (\texttt{STRAP\_MATCH == 1}) with $\$1{,}000 < \texttt{PRICE} < \$10{,}000{,}000$, excluding foreclosures, non-arm's-length intra-family transfers, condominiums, and commercial parcels.
+        \item \texttt{AO\_XY}: Parcel point coordinates (\texttt{POINT\_X}, \texttt{POINT\_Y}) projected in NAD83 State Plane Nevada East (\texttt{EPSG:3421}, FIPS 2701, US survey feet), along with postal code (\texttt{ZIP}) and Census tract identifier (\texttt{CENSUSTRACT}).
+        \item \texttt{AORes}: Structural building attributes (\texttt{REFFECYEARBUILT}, \texttt{RQUALITYCLASS}, \texttt{RTYPESTORIES}, \texttt{RSUBFLOOR}, \texttt{REXTERIORWALLS}, \texttt{RROOF}, \texttt{RHEATINGTYPE}, \texttt{RCOOLINGTYPE}, floor square footages, room counts, and garage/carport areas).
+    \end{itemize}
+    The resulting dataset comprises $549{,}704$ transactions across $29$ variables ($72$ ZIP codes and $478$ Census tracts).
+
+    \item \textbf{US Census Bureau ACS 5-Year Detailed Tables (2010--2019):}
+    Downloaded programmatically via \nolinkurl{data/scripts/download_census_acs.py} from the official Census Data API (\texttt{state:32 county:003}) using an API key stored locally in \texttt{.env.census}. Vintages 2010--2019 share 2010 Census tract boundaries ($487$ tracts in Clark County) and are compiled into \nolinkurl{data/clean/acs/acs5_clark_county_tract_2010_2019_harmonized.csv}, providing tract-level population, median household income, unemployment, labor force participation, poverty, educational attainment (bachelor's degree or higher), housing vacancy, owner-occupancy, median gross rent, and median home value.
+
+    \item \textbf{US Census TIGER/Line Tract Geometries (2019):}
+    Downloaded and processed via \nolinkurl{data/scripts/download_census_tiger.py} from the 2019 Nevada TIGER/Line shapefile (\nolinkurl{tl_2019_32_tract.zip}) into \nolinkurl{data/raw/tiger/}. Clark County polygons ($487$ tracts) are exported in native \texttt{EPSG:4269} and reprojected to \texttt{EPSG:3421} (\nolinkurl{clark_county_tracts_2019_epsg3421.gpkg}) to match the parcel coordinate system.
+\end{enumerate}
+
+\section{Data Verification and Structural Audit}
+
+Running \texttt{src/01\_verify\_and\_audit\_data.py} executes automated cryptographic and structural checks, writing full diagnostics to \texttt{data/reports/legacy/data\_verification\_summary.md}.
+
+\begin{table}[H]
+\centering
+\caption{Primary Dataset Integrity and Missing-Value Decomposition}
+\label{tab:audit}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}lrrX@{}}
+\toprule
+\textbf{Diagnostic / Variable} & \textbf{Count} & \textbf{Share} & \textbf{Technical Classification} \\
+\midrule
+Raw file size (\texttt{Clark\_County\_no\_missing\_values.csv}) & $66{,}648{,}755$ B & $100.00\%$ & SHA-256: \texttt{7CB0C070FCCDCD21...2B03} \\
+Raw dimensions ($\text{rows} \times \text{columns}$) & $549{,}704 \times 29$ & $100.00\%$ & Valid dates: 1996-09-06 to 2019-11-15 \\
+Active sample window (2005--2019) & $549{,}670$ & $99.99\%$ & Only $34$ sparse records in 1996--2004 \\
+Matched Census tracts (2010 vintage) & $478 / 478$ & $100.00\%$ & $487$ official tracts ($9$ non-residential) \\
+\midrule
+\texttt{RCONVADDSQFT} missing (\texttt{NA}) & $513{,}246$ & $93.37\%$ & Structural \texttt{NA}: no converted addition \\
+\texttt{RGRGTYPE} missing (\texttt{NA}) & $50{,}940$ & $9.27\%$ & Structural \texttt{NA}: $100.0\%$ have $\texttt{RGRGSQFT}=0$ \\
+\texttt{RHEATINGTYPE} missing (\texttt{NA}) & $1{,}182$ & $0.22\%$ & Genuine missing record \\
+\texttt{RCOOLINGTYPE} missing (\texttt{NA}) & $402$ & $0.07\%$ & Genuine missing record \\
+\texttt{RROOF}, \texttt{RSUBFLOOR}, \texttt{RTOTALROOMS} (\texttt{NA}) & $136$ & $0.02\%$ & Genuine missing records ($82$, $49$, $5$) \\
+\midrule
+Complete rows across all $29$ columns & $14{,}522$ & $2.64\%$ & Naive listwise deletion loses $97.36\%$ \\
+Complete rows excluding structural \texttt{NA} columns & $548{,}262$ & $99.74\%$ & Dropping \texttt{RCONVADDSQFT} \& \texttt{RGRGTYPE} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{itemize}
+    \item \textbf{Missing-Value Structure:} Out of $565{,}906$ \texttt{NA} cells ($3.55\%$ of all cells), $99.69\%$ reside in two structural columns: \texttt{RCONVADDSQFT} ($93.37\%$ \texttt{NA}) and \texttt{RGRGTYPE} ($9.27\%$ \texttt{NA}, where $50{,}940 / 50{,}940 = 100.0\%$ of missing records have $\texttt{RGRGSQFT} = 0$). Dropping \texttt{RCONVADDSQFT} and \texttt{RGRGTYPE} while retaining continuous \texttt{RGRGSQFT} preserves all garage size information and leaves only $1{,}442$ rows ($0.26\%$) with genuine missing values.
+    \item \textbf{Census Tract Alignment:} All $478$ distinct \texttt{CENSUSTRACT} codes in the transaction dataset match the $487$ official 2010-vintage Clark County Census tracts ($100.0\%$ match). The $9$ tracts without residential sales (\texttt{2207}, \texttt{2302}, \texttt{2303}, \texttt{2603}, \texttt{2605}, \texttt{2810}, \texttt{2995}, \texttt{6700}, \texttt{7800}) correspond to commercial corridors, industrial zones, and military installations.
+\end{itemize}
+
+\section{Cleaning Protocol, Feature Engineering, and Hedonic Specification}
+
+Script \texttt{src/02\_clean\_and\_prepare\_data.py} executes the cleaning cascade, engineers covariates, estimates first-stage hedonic regressions, and builds the tract-level spatial panels.
+
+\begin{table}[H]
+\centering
+\caption{Sequential Sample Attrition (\texttt{src/02\_clean\_and\_prepare\_data.py})}
+\label{tab:attrition}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}lrrrX@{}}
+\toprule
+\textbf{Filter Step} & \textbf{Remaining} & \textbf{Dropped} & \textbf{\% Raw} & \textbf{Rule Applied} \\
+\midrule
+0. Raw input & $549{,}704$ & $0$ & $100.00\%$ & Qualified residential sales (\texttt{STRAP\_MATCH == 1}) \\
+1. Drop structural \texttt{NA} columns & $549{,}704$ & $0$ & $100.00\%$ & Remove \texttt{RCONVADDSQFT} and \texttt{RGRGTYPE} \\
+2. Active period (2005--2019) & $549{,}670$ & $34$ & $99.99\%$ & Exclude sparse 1996--2004 records ($\le 9$ sales/year) \\
+3. Genuine missing values & $548{,}228$ & $1{,}442$ & $99.73\%$ & Complete cases on remaining $27$ columns \\
+4. Non-negative floor areas & $548{,}154$ & $74$ & $99.72\%$ & Require $\texttt{RSECONDFLOORSQFT} \ge 0$, $\texttt{RABOVESECONDSQFT} \ge 0$ \\
+5. Coding anomalies & $\mathbf{548{,}011}$ & $143$ & $\mathbf{99.69\%}$ & Require $\texttt{RSUBFLOOR}\in\{1,2\}$, integer full baths, $\texttt{RTOTALROOMS}>0$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Covariate Construction and Functional Form}
+\begin{itemize}
+    \item \textbf{Chronological Time Keys:} Constructs \texttt{sale\_date} and \texttt{year\_month} (\texttt{YYYY-MM}, $180$ monthly periods across 2005--2019).
+    \item \textbf{Floor and Auxiliary Areas:} Enters continuous square footages separately (\texttt{RFIRSTFLOORSQFT}, \texttt{RSECONDFLOORSQFT}, \texttt{RABOVESECONDSQFT}, \texttt{RBASEMENTSQFT}, \texttt{RGRGSQFT}, \texttt{RCARPORTSQFT}), avoiding log transformations on variables with structural zeros, alongside total living area $\texttt{total\_living\_sqft} = \texttt{RFIRSTFLOORSQFT} + \texttt{RSECONDFLOORSQFT} + \texttt{RABOVESECONDSQFT}$.
+    \item \textbf{Effective Age and Construction Cohorts:} Computes $\texttt{effective\_age} = \max(0, \texttt{YEAR} - \texttt{REFFECYEARBUILT})$, its quadratic term $\texttt{effective\_age\_sq}$, age brackets (\texttt{0\_3\_yr} to \texttt{41plus\_yr}), and construction-era cohorts (\texttt{pre\_1980}, \texttt{1980s}, \texttt{1990s}, \texttt{2000s}, \texttt{2010s}). Records where $\texttt{REFFECYEARBUILT} > \texttt{YEAR}$ ($20{,}248$ cases reflecting post-sale renovations in the late-2019 administrative snapshot) are flagged via \texttt{post\_sale\_renovated\_flag}.
+    \item \textbf{Consolidated Structural Categories:} Aggregates sparse categorical codes to prevent near-collinearity with location fixed effects: \texttt{RTYPESTORIES} is mapped into $6$ groups (\texttt{story\_type\_group}: 1-story detached, $2+$ story detached, split-level, duplex/multifamily, townhome/attached, manufactured), \texttt{RROOF} into $4$ groups (\texttt{roof\_group}: composition shingle, tile/slate, built-up flat, wood/metal/other), and cooling/heating into binary indicators (\texttt{has\_ac}, \texttt{evaporative\_ac}, \texttt{has\_heating}, \texttt{wood\_subfloor}).
+\end{itemize}
+
+\subsection{First-Stage Hedonic Estimation and Spatial Panel Outputs}
+To construct quality-adjusted local price indices $p_{it}$ for the second-stage spatial diffusion network models, \texttt{src/02\_clean\_and\_prepare\_data.py} estimates two sparse OLS specifications on $\log(\texttt{PRICE}_{jit})$ across the $N = 548{,}011$ cleaned transactions:
+
+\begin{table}[H]
+\centering
+\caption{First-Stage Hedonic OLS Benchmark ($N = 548{,}011$, 2005--2019)}
+\label{tab:hedonic}
+\footnotesize
+\begin{tabularx}{\textwidth}{@{}llrrr@{}}
+\toprule
+\textbf{Model} & \textbf{Fixed Effects Included} & \textbf{Parameters} & $\mathbf{R^2}$ & \textbf{RMSE} \\
+\midrule
+\textbf{Model H1} & Year $\times$ Month FE ($180$ periods; no Tract FE) & $208$ & $\mathbf{0.8257}$ & $0.2464$ \\
+\textbf{Model H2} & Year $\times$ Month FE + Census Tract FE ($478$ tracts) & $685$ & $\mathbf{0.8731}$ & $0.2103$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\noindent The pipeline exports six analysis-ready datasets to \texttt{outputs/clean\_data/}:
+\begin{enumerate}
+    \item \texttt{clark\_county\_transactions\_cleaned\_2005\_2019.csv} ($548{,}011$ rows $\times 57$ columns; local only): cleaned transactions with H1/H2 hedonic residuals and quality-adjusted prices.
+    \item \texttt{tract\_cross\_section\_2015\_2019.csv} ($478$ tracts; $461$ tracts with $\ge 30$ sales covering $215{,}404$ transactions): merged with 2019 ACS covariates and \texttt{EPSG:3421} TIGER centroids.
+    \item \texttt{tract\_annual\_panel\_2005\_2019.csv} ($7{,}108$ tract-year observations across $478$ tracts): annual raw and quality-adjusted price indices, forward growth rates, and structural composition shifts.
+    \item \texttt{tract\_dynamic\_panel\_2010\_2019\_acs\_merged.csv} ($4{,}753$ tract-year observations): unbalanced-panel superset matched 1-to-1 with annual 2010--2019 ACS socio-demographic covariates.
+    \item \texttt{tract\_dynamic\_panel\_2012\_2019\_balanced\_min10.csv} ($3{,}520$ observations; $440$ strictly balanced tracts with $\ge 10$ annual sales across 2012--2019, $3{,}080$ transitions).
+    \item \texttt{tract\_dynamic\_panel\_2012\_2019\_balanced\_min20.csv} ($3{,}208$ observations; $401$ strictly balanced tracts with $\ge 20$ annual sales across 2012--2019, $2{,}807$ transitions).
+\end{enumerate}
+
+\section{Repository Structure and Execution}
+
+\begin{footnotesize}
+\begin{verbatim}
+Data_Management/
+|-- README.md                                        # Repository documentation
+|-- Data_Management_and_Methodology_Guide.pdf        # Compiled PDF guide (local only)
+|-- environment.yml / requirements.txt               # Reproducible Python environment
+|-- data/
+|   |-- prices_features_raw/                         # Raw Assessor data & audit README
+|   |-- census/                                      # ACS 5-Year & TIGER/Line download scripts & data
+|   |   |-- download_census_acs.py                   # Census Bureau ACS 5-Year API downloader
+|   |   `-- download_census_tiger.py                 # TIGER/Line 2019 tract geometry processor
+|   `-- prices_features_clean/                       # Unified cleaning & multicollinearity notebook
+|-- src/
+|   |-- config.py                                    # Paths, SHA-256 digests, AORes codebooks
+|   |-- 01_verify_and_audit_data.py                  # SHA-256 & structural verification script
+|   `-- 02_clean_and_prepare_data.py                 # Cleaning, hedonics & tract panel builder
+`-- outputs/
+    |-- reports/                                     # Verification & hedonic Markdown summaries
+    `-- clean_data/                                  # Tracked tract CSVs & local transaction CSV
+\end{verbatim}
+\end{footnotesize}
+
+\noindent\textbf{Execution Commands:}
+\begin{itemize}
+    \item Download Census ACS \& TIGER data (optional if using tracked CSV): \texttt{python data/clean/acs/download\_census\_acs.py} and \texttt{python data/clean/acs/download\_census\_tiger.py}
+    \item Verify raw files and run structural audit: \texttt{python src/01\_verify\_and\_audit\_data.py}
+    \item Clean transactions, estimate first-stage hedonics, and build panels: \texttt{python src/02\_clean\_and\_prepare\_data.py}
+\end{itemize}
+
+\end{document}
