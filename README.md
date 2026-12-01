@@ -1,83 +1,51 @@
-# Spatial Price Diffusion on Networks: Conservation, Slow Modes, and Inference with Noisy Local Price Indices
+# Clark County Spatial Price Diffusion
 
-**Mehdi Hosseinkouchack**\*, **Gabriele Matteo Antonini**\*, **Sebastian Kripfganz**†, **Jan Mutl**\*
+Mehdi Hosseinkouchack, Gabriele Matteo Antonini, Sebastian Kripfganz and Jan Mutl.
 
-\* EBS University, EBS Business School, Rheingaustrasse 1, 65375 Oestrich-Winkel, Germany. E-mail addresses: *mehdi.hosseinkouchack@ebs.edu* (M. Hosseinkouchack), *gabriele.antonini@ebs.edu* (G. M. Antonini), *jan.mutl@ebs.edu* (J. Mutl). Corresponding author: Mehdi Hosseinkouchack, Tel.: +49-6723-9168221.  
-† University of Exeter Business School, Department of Economics, Streatham Court, Rennes Drive, Exeter, EX4 4PU, UK. Tel.: +44-1392-722110; E-mail: *S.Kripfganz@exeter.ac.uk*.
+This repository contains the data preparation and replication notebooks for spatial house-price diffusion in Clark County, Nevada. The empirical sample has 440 connected census tracts, 1,415 Queen-contiguity edges and 326,348 transactions over 2012–2019. Seven annual transitions give 3,080 tract-year transitions.
 
----
+## Replication notebooks
 
-## Data Sources
+| Analysis | Location |
+|---|---|
+| Laplacian patterns, Figure 1 | [Network illustration](replication_package/figure_1/figure_1.ipynb) |
+| Cross-sectional models, Table 6 | [OLS, SAR, SEM and CAR](replication_package/empirical_analysis/cross_section/) |
+| Dynamic panel models, Table 7 | [Euler OLS, exact NLS and split-sample GMM](replication_package/empirical_analysis/panel_table_7/) |
+| Shock heteroskedasticity, E12 | [Spatially patterned shock variances](replication_package/monte_carlo/spatially_patterned_shock_variances.ipynb) |
 
-1. **Clark County Assessor's Office — Residential Property and Sales Records**
-   - **Official Portal:** [Clark County Assessor Data Files](https://www.clarkcountynv.gov/government/assessor/datafiles)
-   - **Content:** Administrative parcel-level records merging qualified arm's-length residential sales (*AOSales*), parcel point coordinates in NAD83 State Plane Nevada East, EPSG:3421 (*AO_XY*), and structural building attributes (*AORes*) across 549,704 transactions (72 ZIP codes, 478 Census tracts).
-   - **Documentation:** [data/raw/assessor/README.md](data/raw/assessor/README.md)
+The [empirical analysis guide](replication_package/empirical_analysis/README.md) lists the five covariate specifications. Cross-sectional indices pool 2015–2019 sales. The panel covers 2012–2019 and reports specification, instrument and spectral diagnostics. E12 uses synthetic networks and can run independently of the empirical data.
 
-2. **U.S. Census Bureau — American Community Survey (ACS) 5-Year Detailed Tables (2010–2019)**
-   - **Official Portal:** [U.S. Census Bureau ACS 5-Year Data API](https://www.census.gov/data/developers/data-sets/acs-5year.html)
-   - **Content:** Tract-level socio-demographic, labor market, educational attainment, income, and housing stock indicators for Clark County, Nevada (FIPS 32003; 487 Census tracts under the 2010 Census vintage).
-   - **Documentation:** [data/clean/acs/README.md](data/clean/acs/README.md)
+## Data
 
-3. **U.S. Census Bureau — TIGER/Line Tract Shapefiles (2019)**
-   - **Official Portal:** [U.S. Census Bureau TIGER/Line Shapefiles (2019)](https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.2019.html)
-   - **Content:** Official 2010-vintage Census tract boundary polygons for Clark County, Nevada (487 tracts), projected to EPSG:3421 for spatial contiguity matrices and choropleth mapping.
-   - **Documentation:** [data/clean/acs/README.md](data/clean/acs/README.md)
+| Source | Coverage and documentation |
+|---|---|
+| Clark County Assessor | [Residential sales, building characteristics and parcel coordinates](data/raw/assessor/README.md) |
+| American Community Survey and TIGER/Line | [Tract covariates and geometry](data/clean/acs/README.md) |
+| LEHD Origin-Destination Employment Statistics | [LODES7 residence and workplace employment](data/clean/lodes/README.md) |
 
-4. **U.S. Census Bureau — LEHD Origin-Destination Employment Statistics (`LODES Version 7.5`, 2005–2019)**
-   - **Official Portal:** [U.S. Census Bureau LEHD LODES Data](https://lehd.ces.census.gov/data/)
-   - **Content:** Annual Q2 residence-area (`RAC`) and workplace-area (`WAC`) employment, earnings, worker age, and NAICS sector counts aggregated from 2010 Census blocks to the 487 official 2010-vintage Clark County Census tracts (`2005–2019`).
-   - **Documentation:** [data/clean/lodes/README.md](data/clean/lodes/README.md)
-
----
-
-## Repository structure
-
-```text
-data/
-  raw/                         # Original Assessor, ACS, LODES and TIGER inputs (local)
-  scripts/                     # Download, audit, cleaning and validated merge scripts
-  clean/                       # Current prepared transactions and tract covariates
-    acs/                       # Harmonized ACS estimates and documentation
-    lodes/                     # Harmonized LODES7 counts and rates
-    legacy/                    # Earlier exploratory products, retained for traceability
-  analysis/
-    preliminary_analysis_and_multicollinearity.ipynb
-    structural_variable_selection.ipynb
-    archive/                   # Earlier scripts, maps and figure workflows
-  reports/                     # Current attrition, provenance and verification notes
-  documentation/               # Earlier methodological guide
-replication_package/
-  figure_1/
-    figure_1.ipynb              # Current network illustration: k = 2, 3, 20, 360
-    outputs/                   # Figure 1 PNG and local PDF
-  empirical_analysis/          # Reserved for dynamic-model estimation
-```
+The cleaning pipeline retains 549,594 transactions from 2005–2019. The annual sales threshold identifies 443 eligible tracts, of which 440 belong to the largest Queen component. Harmonized public covariates are included. Original downloads and transaction-level files are supplied locally.
 
 ## Reproduction
 
-We run the commands below from the repository root. We install the Python dependencies with `pip install -r requirements.txt`, or create the Conda environment from `environment.yml`.
+Install the Python dependencies from [requirements.txt](requirements.txt) or create the environment from [environment.yml](environment.yml). Run commands from the repository root.
 
-1. We place the original Assessor file at `data/raw/assessor/Clark_County_no_missing_values.csv`. Its checksum is documented in the [source notes](data/raw/assessor/README.md). Original transaction data and large downloaded files remain local.
-2. We obtain public inputs as needed:
-   ```bash
-   python data/scripts/download_census_acs.py
-   python data/scripts/download_census_tiger.py
-   python data/scripts/download_lodes7.py
-   ```
-   The ACS downloader reads `CENSUS_API_KEY` from a local `.env.census` file in the repository or its parent. The key is excluded from Git. Harmonized ACS and LODES tables are included in the repository, so we do not need to download them again for the current analysis.
-3. We create the shared clean transactions and county covariate table:
-   ```bash
-   python data/scripts/prepare_clean_data.py
-   python data/scripts/merge_covariates.py
-   ```
-4. We run [preliminary analysis and multicollinearity](data/analysis/preliminary_analysis_and_multicollinearity.ipynb) to validate the sample and compare controls. It exports the common transition covariates. [Structural variable selection](data/analysis/structural_variable_selection.ipynb) documents the earlier screening exercise and is optional for reproducing Figure 1.
-5. We run [Figure 1](replication_package/figure_1/figure_1.ipynb), which loads the same clean transactions in one pandas call. Satellite imagery is optional; `USE_SATELLITE = False` enables offline plotting. The current notebook does not require LaTeX.
+Place the source transaction file at *data/raw/assessor/Clark\_County\_no\_missing\_values.csv*. Download missing public inputs as needed.
 
-## Current sample and scope
+~~~bash
+python data/scripts/download_census_acs.py
+python data/scripts/download_census_tiger.py
+python data/scripts/download_lodes7.py
+~~~
 
-We retain 549,594 cleaned transactions from 2005–2019. Requiring at least ten sales in every year from 2012 to 2019 gives 443 eligible tracts; the largest Queen component has 440 tracts, 1,415 edges and 326,348 sales. The seven annual transitions give 3,080 tract-year observations. Figure 1 uses the graph Laplacian $L=D-W$ and illustrates its eigenvectors; it does not estimate the dynamic model.
+The ACS downloader reads *CENSUS\_API\_KEY* from a local *.env.census* file, excluded from version control. Prepare the analysis inputs with
 
-We use six ACS controls in the main diagnostic specification and replace income with poverty for robustness. The LODES baseline has three employment controls; the extended set has eight. We reserve `replication_package/empirical_analysis` for the subsequent index construction and model estimation. That directory currently contains only a Git placeholder.
+~~~bash
+python data/scripts/prepare_clean_data.py
+python data/scripts/merge_covariates.py
+~~~
 
-We distinguish the current prepared data from earlier exploratory panels in `data/clean/legacy`. The [verification notes](data/reports/code_review.md) describe the review scope, the LODES education correction, and interpretation limits of the effective-year flag. Historical outputs in the archive are retained as originally produced.
+[Preliminary analysis](data/analysis/preliminary_analysis_and_multicollinearity.ipynb) constructs the connected-sample transition covariates and checks the design matrices. The replication notebooks then construct their indices and estimate the models.
+
+## Data management
+
+[Prepared-data notes](data/clean/README.md) describe the generated files. [Verification notes](data/reports/code_review.md) document cleaning, variable definitions and interpretation limits. [Structural variable selection](data/analysis/structural_variable_selection.ipynb) records the feature-screening analysis. Earlier workflows and outputs are retained in [the archive](data/analysis/archive/) and [legacy data](data/clean/legacy/).

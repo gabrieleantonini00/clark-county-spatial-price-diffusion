@@ -1,10 +1,12 @@
-# Original inputs
+# Source Inputs
 
-We keep the original source files in the following local subdirectories:
+| Local directory | Contents |
+|---|---|
+| *assessor/* | Clark County residential transaction extract |
+| *acs/* | Annual Census API extracts |
+| *lodes/* | Compressed RAC and WAC block files |
+| *tiger/* | Downloaded tract shapefile and projected geometry |
 
-- `assessor/`: the original Clark County transaction CSV; provenance and its checksum are documented in the accompanying README.
-- `acs/`: annual Census API extracts.
-- `lodes/`: compressed block-level RAC and WAC files.
-- `tiger/`: the downloaded shapefile and projected tract geometry.
+The [Assessor source notes](assessor/README.md) record provenance and file integrity. Download scripts in [data/scripts](../scripts/) create the public-source directories as needed. Harmonized [ACS](../clean/acs/README.md) and [LODES](../clean/lodes/README.md) tables are included in the repository.
 
-We do not commit these large input files. The scripts in `../scripts` create the download directories as needed. Harmonized public tables are available in `../clean/acs` and `../clean/lodes`; the original Assessor input must be supplied locally.
+Original downloads and transaction-level data are stored locally. The source Assessor extract must be supplied before running the cleaning pipeline.
